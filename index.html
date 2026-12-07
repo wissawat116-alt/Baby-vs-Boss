@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0, viewport-fit=cover">
+    <title>Baby vs Boss - Timer</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Mali:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Mali', cursive, sans-serif;
+            background: #ffebf3;
+            background-image: 
+                radial-gradient(#ffd1e3 15%, transparent 16%),
+                radial-gradient(#cce7ff 15%, transparent 16%);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        .cartoon-card {
+            width: 100%;
+            max-width: 420px;
+            background: #ffffff;
+            border: 5px solid #2d264b;
+            border-radius: 32px;
+            padding: 24px;
+            box-shadow: 
+                0 12px 0 #2d264b,
+                0 20px 30px rgba(0,0,0,0.15);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header-badge {
+            background: #ff4b82;
+            color: #ffffff;
+            border: 4px solid #2d264b;
+            border-radius: 20px;
+            padding: 6px 20px;
+            transform: translateY(-40px) rotate(-2deg);
+            box-shadow: 0 6px 0 #2d264b;
+            font-weight: 700;
+            font-size: 1.6rem;
+            letter-spacing: 1px;
+            text-shadow: 2px 2px 0px #2d264b;
+            margin-bottom: -24px;
+            z-index: 10;
+        }
+
+        .stage-window {
+            width: 100%;
+            height: 270px;
+            background: linear-gradient(180deg, #e3f2fd 0%, #bbdefb 100%);
+            border: 4px solid #2d264b;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 8px 0 rgba(255,255,255,0.6), inset 0 -8px 0 rgba(0,0,0,0.05);
+            margin-bottom: 16px;
+        }
+
+        .stage-window.attack-phase {
+            background: linear-gradient(180deg, #fff9c4 0%, #fff176 100%);
+            animation: pulse-bg 0.5s infinite alternate ease-in-out;
+        }
+
+        @keyframes pulse-bg {
+            0% { background: linear-gradient(180deg, #fff9c4 0%, #fff176 100%); }
+            100% { background: linear-gradient(180deg, #ffecb3 0%, #ffd54f 100%); }
+        }
+
+        .character-box {
+            width: 190px;
+            height: 190px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 5;
+        }
+
+        /* Animations for characters */
+        @keyframes bounce-idle {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .anim-idle { animation: bounce-idle 2s infinite ease-in-out; }
+
+        @keyframes wobble-charge {
+            0%, 100% { transform: scale(1) rotate(-3deg); }
+            50% { transform: scale(1.08) rotate(3deg); }
+        }
+        .anim-charge { animation: wobble-charge 0.8s infinite ease-in-out; }
+
+        @keyframes attack-shake {
+            0%, 100% { transform: scale(1.05) translate(0, 0); }
+            20% { transform: scale(1.1) translate(-6px, 4px) rotate(-4deg); }
+            40% { transform: scale(1.1) translate(6px, -4px) rotate(4deg); }
+            60% { transform: scale(1.1) translate(-4px, -4px) rotate(-2deg); }
+            80% { transform: scale(1.1) translate(4px, 4px) rotate(2deg); }
+        }
+        .anim-attack { animation: attack-shake 0.3s infinite linear; }
+
+        .hidden-element { display: none !important; }
+
+        .status-pill {
+            background: #ffffff;
+            border: 3px solid #2d264b;
+            border-radius: 999px;
+            padding: 4px 16px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: #2d264b;
+            box-shadow: 0 4px 0 #2d264b;
+            margin-top: 4px;
+            z-index: 10;
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 4.5rem;
+            font-weight: 700;
+            color: #ff2a5f;
+            text-shadow: 
+                4px 4px 0px #2d264b,
+                -2px -2px 0px #ffffff;
+            line-height: 1;
+            z-index: 20;
+        }
+
+        .control-box {
+            width: 100%;
+            background: #f7f5ff;
+            border: 3px solid #2d264b;
+            border-radius: 20px;
+            padding: 14px;
+            margin-bottom: 16px;
+            box-shadow: inset 0 3px 0 rgba(0,0,0,0.05);
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #2d264b;
+            margin-bottom: 6px;
+        }
+
+        .custom-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 16px;
+            background: #e2d9f3;
+            border: 2px solid #2d264b;
+            border-radius: 10px;
+            outline: none;
+            touch-action: pan-x;
+            user-select: auto;
+            -webkit-user-select: auto;
+        }
+        .custom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #ffc107;
+            border: 3px solid #2d264b;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #2d264b;
+        }
+        .custom-slider::-moz-range-thumb {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #ffc107;
+            border: 3px solid #2d264b;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #2d264b;
+        }
+
+        .btn-action {
+            width: 100%;
+            padding: 18px 20px;
+            background: #4caf50;
+            border: 5px solid #2d264b;
+            border-radius: 26px;
+            color: #ffffff;
+            font-size: 1.8rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 0 #2d264b;
+            box-shadow: 0 10px 0 #2d264b, 0 14px 22px rgba(0,0,0,0.18);
+            cursor: pointer;
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            touch-action: manipulation;
+        }
+
+        .btn-action:active {
+            transform: translateY(6px);
+            box-shadow: 0 4px 0 #2d264b, 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .btn-action:disabled {
+            background: #b0bec5;
+            color: #eceff1;
+            box-shadow: 0 4px 0 #2d264b;
+            transform: none !important;
+            cursor: not-allowed;
+        }
+
+        /* Boss selection pill buttons */
+        .boss-btn {
+            border: 2px solid #2d264b;
+            border-radius: 12px;
+            padding: 4px 10px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            background: #ffffff;
+            color: #2d264b;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+        .boss-btn.active {
+            background: #ff4b82;
+            color: white;
+            box-shadow: 0 3px 0 #2d264b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cartoon-card">
+        
+        <div class="header-badge">
+            BABY VS BOSS!
+        </div>
+
+        <!-- Boss Selector Row -->
+        <div class="flex gap-2 mb-3 mt-4 w-full justify-center flex-wrap">
+            <button class="boss-btn active" onclick="switchBoss('lollipop', this)">🍭 Candy Boss</button>
+            <button class="boss-btn" onclick="switchBoss('phone', this)">📱 Phone Demon</button>
+            <button class="boss-btn" onclick="switchBoss('pencil', this)">✏️ Pencil Bot</button>
+        </div>
+
+        <!-- Stage Display Window -->
+        <div id="stageWindow" class="stage-window">
+            
+            <div class="character-box">
+                <!-- 01. Idle / Standby -->
+                <div id="svgIdle" class="anim-idle w-full h-full flex items-center justify-center">
+                    <!-- Default SVG Lollipop Boss -->
+                    <svg id="bossIdleSvg" width="180" height="180" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="100" cy="80" r="60" fill="#ff4b82" stroke="#2d264b" stroke-width="6"/>
+                        <circle cx="100" cy="80" r="45" fill="#ffffff" stroke="#2d264b" stroke-width="4" stroke-dasharray="15 10"/>
+                        <path d="M 100 40 Q 125 80 100 115" stroke="#ff4b82" stroke-width="8" stroke-linecap="round" fill="none"/>
+                        <path d="M 65 85 Q 100 120 135 85 Z" fill="#6d1b1b" stroke="#2d264b" stroke-width="4"/>
+                        <rect x="75" y="88" width="10" height="10" fill="#ffffff" rx="2" stroke="#2d264b" stroke-width="2"/>
+                        <rect x="95" y="90" width="10" height="10" fill="#ffffff" rx="2" stroke="#2d264b" stroke-width="2"/>
+                        <rect x="115" y="88" width="10" height="10" fill="#ffffff" rx="2" stroke="#2d264b" stroke-width="2"/>
+                        <path d="M 90 35 C 90 20, 115 20, 110 35" stroke="#2d264b" stroke-width="5" stroke-linecap="round" fill="none"/>
+                        <path d="M 60 135 Q 85 145 100 140 Q 115 145 140 135 Q 130 160 100 145 Q 70 160 60 135 Z" fill="#00bcd4" stroke="#2d264b" stroke-width="5"/>
+                        <circle cx="100" cy="140" r="8" fill="#e0f7fa" stroke="#2d264b" stroke-width="3"/>
+                        <path d="M 85 145 L 80 180 M 115 145 L 120 180" stroke="#2d264b" stroke-width="6" stroke-linecap="round"/>
+                        <ellipse cx="75" cy="183" rx="14" ry="8" fill="#795548" stroke="#2d264b" stroke-width="4"/>
+                        <ellipse cx="125" cy="183" rx="14" ry="8" fill="#795548" stroke="#2d264b" stroke-width="4"/>
+                    </svg>
+                </div>
+
+                <!-- 02. Charging / Sneaking Phase -->
+                <div id="svgCharging" class="hidden-element anim-charge w-full h-full flex items-center justify-center">
+                    <svg width="180" height="180" viewBox="0 0 200 200" fill="none">
+                        <!-- Lizard Wizard -->
+                        <path d="M 60 140 Q 40 100 80 60 Q 140 40 150 90 Q 160 150 100 170 Z" fill="#81c784" stroke="#2d264b" stroke-width="6"/>
+                        <circle cx="110" cy="75" r="14" fill="#ffffff" stroke="#2d264b" stroke-width="4"/>
+                        <circle cx="114" cy="75" r="5" fill="#2d264b"/>
+                        <path d="M 50 70 L 120 40 L 90 5 Z" fill="#3f51b5" stroke="#2d264b" stroke-width="5"/>
+                        <path d="M 40 75 Q 90 55 130 45" stroke="#ffb74d" stroke-width="8" stroke-linecap="round"/>
+                        <rect x="70" y="110" width="40" height="30" rx="4" fill="#8d6e63" stroke="#2d264b" stroke-width="4"/>
+                        <path d="M 90 110 L 90 140" stroke="#2d264b" stroke-width="3"/>
+                        <path d="M 130 100 Q 150 80 160 100" stroke="#ffd54f" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="4 4"/>
+                    </svg>
+                </div>
+
+                <!-- 03. Attack / Exposed Window -->
+                <div id="svgAttack" class="hidden-element anim-attack w-full h-full flex flex-col items-center justify-center">
+                    <div id="countdownTimer" class="timer-display">5.0</div>
+                    <div class="flex flex-col items-center gap-1 mt-1">
+                        <span class="text-xs font-bold text-pink-600 bg-white px-2.5 py-0.5 rounded-full border border-pink-400">⚡ TAP / ATTACK NOW!</span>
+                        <span id="bgmBadge" class="hidden-element text-xs font-bold text-purple-700 bg-purple-100 border border-purple-300 rounded-full px-3 py-0.5 mt-1 shadow-sm">
+                            🎵 BGM: Loading...
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 04. Time Up / Ended -->
+                <div id="svgEnded" class="hidden-element w-full h-full flex items-center justify-center">
+                    <svg width="160" height="160" viewBox="0 0 200 200" fill="none">
+                        <!-- Cute Bear Baby Hero celebrating -->
+                        <circle cx="100" cy="100" r="50" fill="#ffcc80" stroke="#2d264b" stroke-width="5"/>
+                        <circle cx="60" cy="60" r="18" fill="#8d6e63" stroke="#2d264b" stroke-width="4"/>
+                        <circle cx="140" cy="60" r="18" fill="#8d6e63" stroke="#2d264b" stroke-width="4"/>
+                        <path d="M 55 80 Q 100 50 145 80" fill="#4fc3f7" stroke="#2d264b" stroke-width="5"/>
+                        <path d="M 80 95 L 90 105 M 90 95 L 80 105" stroke="#2d264b" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 110 95 L 120 105 M 120 95 L 110 105" stroke="#2d264b" stroke-width="4" stroke-linecap="round"/>
+                        <path d="M 90 125 Q 100 115 110 125" stroke="#2d264b" stroke-width="4" stroke-linecap="round" fill="none"/>
+                        <circle cx="100" cy="155" r="22" fill="#a1887f" stroke="#2d264b" stroke-width="4"/>
+                    </svg>
+                </div>
+
+            </div>
+
+            <div id="statusLabel" class="status-pill">
+                READY TO PLAY!
+            </div>
+        </div>
+
+        <div class="control-box">
+            <div class="mb-3">
+                <div class="slider-label">
+                    <span>⏱️ สุ่มเวลาเริ่ม</span>
+                    <span id="waitVal" class="text-pink-600 font-bold">1-5 วินาที</span>
+                </div>
+                <input type="range" id="waitInput" min="1" max="10" value="5" class="custom-slider">
+            </div>
+
+            <div>
+                <div class="slider-label">
+                    <span>🎯 เวลาจู่โจม</span>
+                    <span id="countVal" class="text-purple-600 font-bold">5 วินาที</span>
+                </div>
+                <input type="range" id="countInput" min="1" max="10" value="5" class="custom-slider">
+            </div>
+        </div>
+
+        <!-- Action Button -->
+        <button id="startBtn" class="btn-action">
+            <span>🎮 START BATTLE!</span>
+        </button>
+
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let isRunning = false;
+        let bgmInterval = null;
+        let currentBoss = 'lollipop';
+
+        // UI Elements
+        const waitInput = document.getElementById('waitInput');
+        const waitVal = document.getElementById('waitVal');
+        const countInput = document.getElementById('countInput');
+        const countVal = document.getElementById('countVal');
+        
+        const stageWindow = document.getElementById('stageWindow');
+        const startBtn = document.getElementById('startBtn');
+        const statusLabel = document.getElementById('statusLabel');
+
+        const svgIdle = document.getElementById('svgIdle');
+        const svgCharging = document.getElementById('svgCharging');
+        const svgAttack = document.getElementById('svgAttack');
+        const svgEnded = document.getElementById('svgEnded');
+        const countdownTimer = document.getElementById('countdownTimer');
+        const bossIdleSvg = document.getElementById('bossIdleSvg');
+
+        // Update Slider Display Text (Support both input and change events for mobile compatibility)
+        function updateSliderText() {
+            waitVal.innerText = `1-${waitInput.value} วินาที`;
+            countVal.innerText = `${countInput.value} วินาที`;
+        }
+
+        ['input', 'change', 'touchmove'].forEach(evt => {
+            waitInput.addEventListener(evt, updateSliderText);
+            countInput.addEventListener(evt, updateSliderText);
+        });
+
+        // Initialize and Unlock Web Audio API on mobile user gesture
+        function initAudio() {
+            try {
+                if (!audioCtx) {
+                    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContextClass) {
+                        audioCtx = new AudioContextClass();
+                    }
+                }
+                if (audioCtx && audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+            } catch (e) {
+                console.warn("Audio Context Init Error", e);
+            }
+        }
+
+        // Global touch listener to unlock mobile audio context on first touch
+        const unlockAudioOnTouch = () => {
+            initAudio();
+            document.removeEventListener('touchstart', unlockAudioOnTouch);
+            document.removeEventListener('click', unlockAudioOnTouch);
+        };
+        document.addEventListener('touchstart', unlockAudioOnTouch, { once: true });
+        document.addEventListener('click', unlockAudioOnTouch, { once: true });
+
+        // Boss SVG Templates
+        const bossTemplates = {
+            lollipop: `
+                <circle cx="100" cy="80" r="60" fill="#ff4b82" stroke="#2d264b" stroke-width="6"/>
+                <circle cx="100" cy="80" r="45" fill="#ffffff" stroke="#2d264b" stroke-width="4" stroke-dasharray="15 10"/>
+                <path d="M 100 40 Q 125 80 100 115" stroke="#ff4b82" stroke-width="8" stroke-linecap="round" fill="none"/>
+                <path d="M 65 85 Q 100 120 135 85 Z" fill="#6d1b1b" stroke="#2d264b" stroke-width="4"/>
+                <rect x="75" y="88" width="10" height="10" fill="#ffffff" rx="2" stroke="#2d264b" stroke-width="2"/>
+                <rect x="95" y="90" width="10" height="10" fill="#ffffff" rx="2" stroke="#2d264b" stroke-width="2"/>
+                <rect x="115" y="88" width="10" height="10" fill="#ffffff" rx="2" stroke="#2d264b" stroke-width="2"/>
+                <path d="M 90 35 C 90 20, 115 20, 110 35" stroke="#2d264b" stroke-width="5" stroke-linecap="round" fill="none"/>
+                <path d="M 60 135 Q 85 145 100 140 Q 115 145 140 135 Q 130 160 100 145 Q 70 160 60 135 Z" fill="#00bcd4" stroke="#2d264b" stroke-width="5"/>
+                <circle cx="100" cy="140" r="8" fill="#e0f7fa" stroke="#2d264b" stroke-width="3"/>
+                <path d="M 85 145 L 80 180 M 115 145 L 120 180" stroke="#2d264b" stroke-width="6" stroke-linecap="round"/>
+                <ellipse cx="75" cy="183" rx="14" ry="8" fill="#795548" stroke="#2d264b" stroke-width="4"/>
+                <ellipse cx="125" cy="183" rx="14" ry="8" fill="#795548" stroke="#2d264b" stroke-width="4"/>
+            `,
+            phone: `
+                <rect x="50" y="30" width="100" height="140" rx="20" fill="#e91e63" stroke="#2d264b" stroke-width="6"/>
+                <rect x="60" y="40" width="80" height="110" rx="10" fill="#00e676" stroke="#2d264b" stroke-width="4"/>
+                <path d="M 40 40 L 55 60 L 55 30 Z" fill="#e91e63" stroke="#2d264b" stroke-width="4"/>
+                <path d="M 160 40 L 145 60 L 145 30 Z" fill="#e91e63" stroke="#2d264b" stroke-width="4"/>
+                <circle cx="100" cy="85" r="28" fill="#ff9800" stroke="#2d264b" stroke-width="4"/>
+                <circle cx="100" cy="85" r="14" fill="#fff59d" stroke="#2d264b" stroke-width="3"/>
+                <circle cx="100" cy="85" r="6" fill="#2d264b"/>
+                <path d="M 65 125 Q 100 145 135 125 Z" fill="#ffffff" stroke="#2d264b" stroke-width="4"/>
+            `,
+            pencil: `
+                <rect x="60" y="60" width="80" height="80" rx="12" fill="#fdd835" stroke="#2d264b" stroke-width="6"/>
+                <rect x="75" y="70" width="50" height="40" rx="6" fill="#ffffff" stroke="#2d264b" stroke-width="4"/>
+                <circle cx="100" cy="90" r="12" fill="#29b6f6" stroke="#2d264b" stroke-width="3"/>
+                <polygon points="45,40 55,40 50,20" fill="#ff5722" stroke="#2d264b" stroke-width="3"/>
+                <rect x="45" y="40" width="10" height="25" fill="#ffb74d" stroke="#2d264b" stroke-width="3"/>
+                <polygon points="145,40 155,40 150,20" fill="#ab47bc" stroke="#2d264b" stroke-width="3"/>
+                <rect x="145" y="40" width="10" height="25" fill="#ffb74d" stroke="#2d264b" stroke-width="3"/>
+                <polygon points="65,140 85,140 75,170" fill="#90a4ae" stroke="#2d264b" stroke-width="4"/>
+                <polygon points="115,140 135,140 125,170" fill="#90a4ae" stroke="#2d264b" stroke-width="4"/>
+            `
+        };
+
+        function switchBoss(type, btnElem) {
+            if (isRunning) return;
+            currentBoss = type;
+            document.querySelectorAll('.boss-btn').forEach(b => b.classList.remove('active'));
+            btnElem.classList.add('active');
+            bossIdleSvg.innerHTML = bossTemplates[type];
+        }
+
+        // Safe sound execution wrapper for mobile
+        function safeAudio(fn) {
+            try {
+                if (!audioCtx) initAudio();
+                if (audioCtx && audioCtx.state === 'running') {
+                    fn();
+                }
+            } catch (e) {
+                console.warn("Audio Play Error", e);
+            }
+        }
+
+        // Cute Cartoon Pop/Boing Sound
+        function playBoingSound() {
+            safeAudio(() => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(250, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.4, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            });
+        }
+
+        // Cartoon Ta-da Sound on Attack Window
+        function playAttackTaDa() {
+            safeAudio(() => {
+                const notes = [523.25, 659.25, 783.99, 1046.50]; // C Major Chord
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime + (idx * 0.06));
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime + (idx * 0.06));
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (idx * 0.06) + 0.25);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(audioCtx.currentTime + (idx * 0.06));
+                    osc.stop(audioCtx.currentTime + (idx * 0.06) + 0.25);
+                });
+            });
+        }
+
+        // 3 Randomized Cartoon Music Tracks Generator
+        const bgmTracks = [
+            {
+                name: "🍭 Chitty Bounce (สดใส น่ารัก)",
+                speed: 170,
+                playNote: (noteIdx, now) => {
+                    safeAudio(() => {
+                        const melody = [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 587.33];
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(melody[noteIdx % melody.length], now);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.18);
+
+                        if (noteIdx % 2 === 0) {
+                            const bass = audioCtx.createOscillator();
+                            const bassGain = audioCtx.createGain();
+                            bass.type = 'triangle';
+                            bass.frequency.setValueAtTime(160, now);
+                            bass.frequency.exponentialRampToValueAtTime(40, now + 0.08);
+                            bassGain.gain.setValueAtTime(0.25, now);
+                            bassGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                            bass.connect(bassGain);
+                            bassGain.connect(audioCtx.destination);
+                            bass.start(now);
+                            bass.stop(now + 0.1);
+                        }
+                    });
+                }
+            },
+            {
+                name: "👾 Arcade Rush (จังหวะเกมตู้สุดมันส์)",
+                speed: 130,
+                playNote: (noteIdx, now) => {
+                    safeAudio(() => {
+                        const melody = [659.25, 659.25, 0, 659.25, 0, 523.25, 659.25, 783.99, 0, 392.00];
+                        const note = melody[noteIdx % melody.length];
+                        if (note > 0) {
+                            const osc = audioCtx.createOscillator();
+                            const gain = audioCtx.createGain();
+                            osc.type = 'square';
+                            osc.frequency.setValueAtTime(note, now);
+                            gain.gain.setValueAtTime(0.08, now);
+                            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+                            osc.connect(gain);
+                            gain.connect(audioCtx.destination);
+                            osc.start(now);
+                            osc.stop(now + 0.12);
+                        }
+
+                        const bassFreqs = [196, 196, 261, 196];
+                        const bassOsc = audioCtx.createOscillator();
+                        const bassGain = audioCtx.createGain();
+                        bassOsc.type = 'sawtooth';
+                        bassOsc.frequency.setValueAtTime(bassFreqs[noteIdx % 4], now);
+                        bassGain.gain.setValueAtTime(0.09, now);
+                        bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                        bassOsc.connect(bassGain);
+                        bassGain.connect(audioCtx.destination);
+                        bassOsc.start(now);
+                        bassOsc.stop(now + 0.1);
+                    });
+                }
+            },
+            {
+                name: "🎪 Circus Party (จังหวะละครสัตว์สุดกวน)",
+                speed: 155,
+                playNote: (noteIdx, now) => {
+                    safeAudio(() => {
+                        const melody = [587.33, 622.25, 659.25, 698.46, 783.99, 659.25, 587.33, 523.25, 659.25, 783.99];
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(melody[noteIdx % melody.length], now);
+                        gain.gain.setValueAtTime(0.2, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.15);
+
+                        if (noteIdx % 4 === 0) {
+                            const pop = audioCtx.createOscillator();
+                            const popGain = audioCtx.createGain();
+                            pop.type = 'sine';
+                            pop.frequency.setValueAtTime(450, now);
+                            pop.frequency.exponentialRampToValueAtTime(900, now + 0.05);
+                            popGain.gain.setValueAtTime(0.25, now);
+                            popGain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                            pop.connect(popGain);
+                            popGain.connect(audioCtx.destination);
+                            pop.start(now);
+                            pop.stop(now + 0.06);
+                        }
+                    });
+                }
+            }
+        ];
+
+        function startBrightBGM() {
+            stopBGM();
+            const trackIdx = Math.floor(Math.random() * bgmTracks.length);
+            const selectedTrack = bgmTracks[trackIdx];
+
+            const bgmBadge = document.getElementById('bgmBadge');
+            if (bgmBadge) {
+                bgmBadge.innerText = `🎵 ${selectedTrack.name}`;
+                bgmBadge.classList.remove('hidden-element');
+            }
+
+            let noteIdx = 0;
+            bgmInterval = setInterval(() => {
+                if (audioCtx && audioCtx.state === 'running') {
+                    const now = audioCtx.currentTime;
+                    selectedTrack.playNote(noteIdx, now);
+                }
+                noteIdx++;
+            }, selectedTrack.speed);
+        }
+
+        function stopBGM() {
+            if (bgmInterval) {
+                clearInterval(bgmInterval);
+                bgmInterval = null;
+            }
+        }
+
+        function playEndWhistle() {
+            safeAudio(() => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.4);
+                gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            });
+        }
+
+        async function runBattleSequence() {
+            initAudio();
+
+            // Read input parameters
+            const maxWait = parseInt(waitInput.value, 10) || 5;
+            const countdownSec = parseInt(countInput.value, 10) || 5;
+
+            // Randomize wait time between 1 and maxWait
+            const actualWaitSec = Math.floor(Math.random() * maxWait) + 1;
+
+            /* PHASE 1: SNEAKING / CHARGING PHASE */
+            svgIdle.classList.add('hidden-element');
+            svgCharging.classList.remove('hidden-element');
+
+            statusLabel.innerText = `⚠️ BOSS IS PREPARING... (สุ่มรอ 1-${maxWait} Sec)`;
+            statusLabel.style.background = "#fff9c4";
+            statusLabel.style.color = "#f57f17";
+
+            playBoingSound();
+
+            // Wait for random duration
+            await new Promise(resolve => setTimeout(resolve, actualWaitSec * 1000));
+
+            /* PHASE 2: ATTACK / TIMER EXPOSED PHASE */
+            svgCharging.classList.add('hidden-element');
+            svgAttack.classList.remove('hidden-element');
+            stageWindow.classList.add('attack-phase');
+
+            statusLabel.innerText = "⚡ ATTACK NOW! TAP THE BOSS!";
+            statusLabel.style.background = "#ff4b82";
+            statusLabel.style.color = "#ffffff";
+
+            playAttackTaDa();
+            startBrightBGM();
+
+            let timeLeftMs = countdownSec * 1000;
+            countdownTimer.innerText = (timeLeftMs / 1000).toFixed(1);
+
+            const countdownPromise = new Promise(resolve => {
+                const step = 100; // update every 100ms
+                const timerInterval = setInterval(() => {
+                    timeLeftMs -= step;
+                    if (timeLeftMs <= 0) {
+                        timeLeftMs = 0;
+                        clearInterval(timerInterval);
+                        resolve();
+                    }
+                    countdownTimer.innerText = (timeLeftMs / 1000).toFixed(1);
+                }, step);
+            });
+
+            await countdownPromise;
+
+            /* PHASE 3: TIME UP / RECOVERED */
+            stopBGM();
+            playEndWhistle();
+
+            svgAttack.classList.add('hidden-element');
+            svgEnded.classList.remove('hidden-element');
+            stageWindow.classList.remove('attack-phase');
+
+            statusLabel.innerText = "⌛ TIME UP! BOSS RECOVERED!";
+            statusLabel.style.background = "#e0e0e0";
+            statusLabel.style.color = "#424242";
+
+            // Reset back to Ready state after 3 seconds
+            setTimeout(() => {
+                resetUI();
+            }, 3000);
+        }
+
+        function resetUI() {
+            isRunning = false;
+            startBtn.disabled = false;
+            waitInput.disabled = false;
+            countInput.disabled = false;
+
+            const bgmBadge = document.getElementById('bgmBadge');
+            if (bgmBadge) bgmBadge.classList.add('hidden-element');
+
+            svgCharging.classList.add('hidden-element');
+            svgAttack.classList.add('hidden-element');
+            svgEnded.classList.add('hidden-element');
+            svgIdle.classList.remove('hidden-element');
+
+            statusLabel.innerText = "READY TO PLAY!";
+            statusLabel.style.background = "#ffffff";
+            statusLabel.style.color = "#2d264b";
+        }
+
+        // Handle Start Button Touch & Click
+        const handleStart = (e) => {
+            if (e) e.preventDefault();
+            initAudio();
+            if (isRunning) return;
+            isRunning = true;
+            startBtn.disabled = true;
+            waitInput.disabled = true;
+            countInput.disabled = true;
+
+            runBattleSequence().catch(err => {
+                console.error("Sequence error:", err);
+                resetUI();
+            });
+        };
+
+        startBtn.addEventListener('click', handleStart);
+    </script>
+</body>
+</html>
