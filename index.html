@@ -21,7 +21,6 @@
         body {
             font-family: 'Fredoka', 'Mali', cursive, sans-serif;
             background-color: #ff7b00;
-            background-image: url('BG_Theme.jfif');
             background-size: cover;
             background-position: center;
             background-repeat: no-repeat;
@@ -116,7 +115,7 @@
             100% { transform: scale(1.18) rotate(8deg); }
         }
 
-        /* แอนิเมชันตอนรอ (Wizard) */
+        /* แอนิเมชันตอนรอ */
         @keyframes wizard-float {
             0%, 100% { transform: translateY(0px) rotate(-2deg); }
             50% { transform: translateY(-8px) rotate(2deg); }
@@ -144,6 +143,98 @@
         }
         .anim-phone-end {
             animation: phone-alarm 0.25s infinite ease-in-out;
+        }
+
+        /* วงกลมล็อกเป้าหมายขณะต่อสู้ (Target Lock Reticle) */
+        @keyframes crosshair-aim {
+            0%   { transform: translate(-18px, -10px) rotate(0deg) scale(0.95); }
+            25%  { transform: translate(18px, 8px) rotate(90deg) scale(1.06); }
+            50%  { transform: translate(12px, -14px) rotate(180deg) scale(0.92); }
+            75%  { transform: translate(-16px, 12px) rotate(270deg) scale(1.05); }
+            100% { transform: translate(-18px, -10px) rotate(360deg) scale(0.95); }
+        }
+        .target-lock-ring {
+            position: absolute;
+            width: 155px;
+            height: 155px;
+            pointer-events: none;
+            z-index: 22;
+            animation: crosshair-aim 2.2s infinite ease-in-out;
+            filter: drop-shadow(0 0 6px rgba(255, 23, 68, 0.7));
+        }
+
+        /* ปุ่มเลือก Boss */
+        .boss-selector {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .boss-choice-btn {
+            position: relative;
+            overflow: hidden;
+            background: #ffffff;
+            border: 4px solid #0b222d;
+            border-radius: 16px;
+            height: 54px;
+            padding: 4px;
+            font-weight: 700;
+            font-size: 1.45rem;
+            color: #0b222d;
+            text-shadow: 
+                -1.5px -1.5px 0 #ffffff,  
+                 1.5px -1.5px 0 #ffffff,
+                -1.5px  1.5px 0 #ffffff,
+                 1.5px  1.5px 0 #ffffff,
+                 0px    2px   4px rgba(0,0,0,0.25);
+            box-shadow: 0 4px 0 #0b222d;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .boss-choice-btn .btn-bg-art {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.42;
+            pointer-events: none;
+            z-index: 1;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+        }
+        /* ซูมเฉพาะส่วนที่น่าสนใจของแต่ละภาพ */
+        .boss-choice-btn[data-boss="0"] .btn-bg-art {
+            object-position: 50% 25%;
+            transform: scale(1.65);
+        }
+        .boss-choice-btn[data-boss="1"] .btn-bg-art {
+            object-position: 50% 35%;
+            transform: scale(1.75);
+        }
+        .boss-choice-btn[data-boss="2"] .btn-bg-art {
+            object-position: 45% 32%;
+            transform: scale(1.75);
+        }
+        .boss-choice-btn .btn-label {
+            position: relative;
+            z-index: 2;
+        }
+        .boss-choice-btn.active {
+            background: #ffeb3b;
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #0b222d;
+            border-color: #d50000;
+        }
+        .boss-choice-btn.active .btn-bg-art {
+            opacity: 0.58;
+        }
+        .boss-choice-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
         }
 
         /* ตัวเลขเวลานับถอยหลัง */
@@ -288,10 +379,7 @@
         
         <!-- โลโก้ Baby vs Boss -->
         <div class="logo-container">
-            <img src="Baby_vs_boss.png" alt="Baby vs Boss" onerror="this.style.display='none'; document.getElementById('fallbackLogo').classList.remove('hidden-element');">
-            <div id="fallbackLogo" class="hidden-element text-3xl font-bold text-white bg-pink-500 px-6 py-2 rounded-2xl border-4 border-slate-900 shadow-md">
-                BABY VS BOSS
-            </div>
+            <img id="imgLogo" src="Baby_vs_boss.png" alt="Baby vs Boss">
         </div>
 
         <!-- กรอบหน้าจอแสดงผลตรงกลาง -->
@@ -301,32 +389,60 @@
                 <!-- สัญลักษณ์ตกใจ Action (แสดงเฉพาะช่วงโจมตี) -->
                 <img id="actionIcon" src="action.png" alt="Action!" class="action-badge hidden-element">
 
-                <!-- 01. สถานะพร้อมเล่น / รอโจมตี (ใช้รูป Wizard) -->
+                <!-- 01. สถานะพร้อมเล่น / รอโจมตี (ใช้รูป Ready ถือการ์ดเหนือหัวไหล่) -->
                 <div id="viewWait" class="w-full h-full flex items-center justify-center">
-                    <img id="imgWizard" src="wizard.jpg" alt="Wizard" class="char-img anim-wizard">
+                    <img id="imgReady" src="ready_card.png" alt="Ready" class="char-img anim-wizard">
                 </div>
 
-                <!-- 02. สถานะโจมตี (สุ่ม Boss 3 ตัว + นับถอยหลัง) -->
+                <!-- 02. สถานะโจมตี (Boss ที่เลือก + วงกลม Lock เป้าหมาย + นับถอยหลัง) -->
                 <div id="viewAttack" class="hidden-element w-full h-full flex items-center justify-center relative">
-                    <img id="imgBossAttack" src="lollipop.jpg" alt="Boss" class="char-img anim-boss-attack">
+                    <img id="imgBossAttack" src="lollipop.png" alt="Boss" class="char-img anim-boss-attack">
+                    
+                    <!-- วงกลม Lock เป้าหมายขยับวนไปมา -->
+                    <svg class="target-lock-ring" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="60" cy="60" r="46" stroke="#ff1744" stroke-width="4.5" stroke-dasharray="18 8" />
+                        <circle cx="60" cy="60" r="28" stroke="#ff1744" stroke-width="2.5" stroke-opacity="0.85" />
+                        <line x1="60" y1="4" x2="60" y2="24" stroke="#ff1744" stroke-width="4.5" stroke-linecap="round" />
+                        <line x1="60" y1="96" x2="60" y2="116" stroke="#ff1744" stroke-width="4.5" stroke-linecap="round" />
+                        <line x1="4" y1="60" x2="24" y2="60" stroke="#ff1744" stroke-width="4.5" stroke-linecap="round" />
+                        <line x1="96" y1="60" x2="116" y2="60" stroke="#ff1744" stroke-width="4.5" stroke-linecap="round" />
+                        <circle cx="60" cy="60" r="5" fill="#ff1744" />
+                    </svg>
+
                     <div id="countdownTimer" class="timer-overlay">5.0</div>
                 </div>
 
                 <!-- 03. สถานะหมดเวลา (ใช้รูปมือถือปีศาจ Phone) -->
                 <div id="viewEnd" class="hidden-element w-full h-full flex items-center justify-center">
-                    <img id="imgPhoneEnd" src="phone.jpg" alt="Time Up Phone" class="char-img anim-phone-end">
+                    <img id="imgPhoneEnd" src="phone.png" alt="Time Up Phone" class="char-img anim-phone-end">
                 </div>
             </div>
 
             <!-- แถบข้อความสถานะด้านล่างของจอ -->
             <div class="status-bar">
                 <div id="statusLabel" class="status-pill">
-                    พร้อมลุย! กด START
+                    พร้อมลุย! เลือกบอสแล้วกด START
                 </div>
                 <div id="levelBadge" class="hidden-element status-pill" style="background:#ffe082;">
-                    Lv.1
+                    Lv1
                 </div>
             </div>
+        </div>
+
+        <!-- ปุ่มกดเลือก Boss (ไม่ต้องสุ่ม) -->
+        <div class="boss-selector" id="bossSelector">
+            <button type="button" class="boss-choice-btn active" data-boss="0">
+                <img id="btnBg0" class="btn-bg-art" src="lollipop.png" alt="">
+                <span class="btn-label">Lv1</span>
+            </button>
+            <button type="button" class="boss-choice-btn" data-boss="1">
+                <img id="btnBg1" class="btn-bg-art" src="cat.png" alt="">
+                <span class="btn-label">Lv2</span>
+            </button>
+            <button type="button" class="boss-choice-btn" data-boss="2">
+                <img id="btnBg2" class="btn-bg-art" src="Boss_pencil.png" alt="">
+                <span class="btn-label">Lv 3</span>
+            </button>
         </div>
 
         <!-- แถบปรับตั้งค่าเวลา 2 แถบ -->
@@ -356,6 +472,23 @@
     </div>
 
     <script>
+        // Helper สำหรับลองโหลดชื่อไฟล์ภาพที่เป็นไปได้ทั้งหมด (.png ตัวพิมพ์เล็ก/ใหญ่)
+        function resolveFirstValidImage(candidates, onSuccess, onFail) {
+            let idx = 0;
+            function next() {
+                if (idx >= candidates.length) {
+                    if (typeof onFail === 'function') onFail();
+                    return;
+                }
+                const url = candidates[idx++];
+                const tester = new Image();
+                tester.onload = () => onSuccess(url);
+                tester.onerror = () => next();
+                tester.src = url;
+            }
+            next();
+        }
+
         let audioCtx = null;
         let isRunning = false;
         let bgmInterval = null;
@@ -371,112 +504,200 @@
         const statusLabel = document.getElementById('statusLabel');
         const levelBadge = document.getElementById('levelBadge');
         const actionIcon = document.getElementById('actionIcon');
+        const imgLogo = document.getElementById('imgLogo');
+        const fallbackLogo = document.getElementById('fallbackLogo');
 
         const viewWait = document.getElementById('viewWait');
         const viewAttack = document.getElementById('viewAttack');
         const viewEnd = document.getElementById('viewEnd');
 
-        const imgWizard = document.getElementById('imgWizard');
+        const imgReady = document.getElementById('imgReady');
         const imgBossAttack = document.getElementById('imgBossAttack');
         const imgPhoneEnd = document.getElementById('imgPhoneEnd');
         const countdownTimer = document.getElementById('countdownTimer');
+        const bossButtons = document.querySelectorAll('.boss-choice-btn');
+        let selectedBossIndex = 0;
 
-        // ฟังก์ชันลบพื้นหลังสีดำของไฟล์ .jpg อัตโนมัติ เพื่อให้ตัวละครกลืนกับกรอบสีขาว
-        function makeBlackTransparent(imgElement, srcUrl) {
-            const tempImg = new Image();
-            tempImg.crossOrigin = "Anonymous";
-            tempImg.onload = function() {
-                try {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = tempImg.width;
-                    canvas.height = tempImg.height;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(tempImg, 0, 0);
-                    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                    const data = imgData.data;
+        bossButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (isRunning) return;
+                bossButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedBossIndex = parseInt(btn.getAttribute('data-boss'), 10) || 0;
+            });
+        });
 
-                    // ลบเฉพาะพื้นหลังสีดำสนิทรอบนอกด้วย Flood Fill จากมุมทั้ง 4 ด้าน (ป้องกันไม่ให้เส้นขอบดำของตัวการ์ตูนหาย)
-                    const w = canvas.width;
-                    const h = canvas.height;
-                    const visited = new Uint8Array(w * h);
-                    const stack = [0, w - 1, (h - 1) * w, h * w - 1];
+        // ฟังก์ชันโหลดภาพและลบพื้นหลังสีดำเฉพาะกรณีที่มุมภาพเป็นสีดำทึบ
+        function loadAndCleanCharacter(baseNames, onReady) {
+            let attempt = 0;
+            function tryLoad() {
+                if (attempt >= baseNames.length) return;
+                const currentUrl = baseNames[attempt++];
+                const tempImg = new Image();
+                tempImg.onload = function() {
+                    try {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = tempImg.width;
+                        canvas.height = tempImg.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(tempImg, 0, 0);
+                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const data = imgData.data;
 
-                    const isBlackPixel = (idx) => {
-                        const p = idx * 4;
-                        return data[p] < 28 && data[p + 1] < 28 && data[p + 2] < 28;
-                    };
+                        const w = canvas.width;
+                        const h = canvas.height;
 
-                    while (stack.length > 0) {
-                        const curr = stack.pop();
-                        if (curr < 0 || curr >= w * h || visited[curr]) continue;
-                        visited[curr] = 1;
+                        const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h * w) - 1) * 4];
+                        const hasDarkOpaqueCorner = corners.some(pos => {
+                            return data[pos + 3] > 240 && data[pos] < 35 && data[pos + 1] < 35 && data[pos + 2] < 35;
+                        });
 
-                        if (isBlackPixel(curr)) {
-                            data[curr * 4 + 3] = 0; // โปร่งใส
-                            const x = curr % w;
-                            const y = Math.floor(curr / w);
-                            if (x > 0) stack.push(curr - 1);
-                            if (x < w - 1) stack.push(curr + 1);
-                            if (y > 0) stack.push(curr - w);
-                            if (y < h - 1) stack.push(curr + w);
+                        if (!hasDarkOpaqueCorner) {
+                            onReady(currentUrl);
+                            return;
                         }
-                    }
 
-                    ctx.putImageData(imgData, 0, 0);
-                    imgElement.src = canvas.toDataURL('image/png');
-                } catch (e) {
-                    // หากติดข้อจำกัดความปลอดภัยของเบราว์เซอร์บางรุ่น ให้ใช้รูปต้นฉบับตามปกติ
-                    imgElement.src = srcUrl;
-                }
-            };
-            tempImg.onerror = function() {
-                imgElement.src = srcUrl;
-            };
-            tempImg.src = srcUrl;
+                        // Flood-fill ลบพื้นหลังสีดำจากขอบนอกเข้ามา
+                        const visited = new Uint8Array(w * h);
+                        const queue = new Int32Array(w * h);
+                        let head = 0, tail = 0;
+
+                        const isBlackPixel = (idx) => {
+                            const p = idx * 4;
+                            return data[p] < 35 && data[p + 1] < 35 && data[p + 2] < 35;
+                        };
+
+                        for (let x = 0; x < w; x++) {
+                            if (isBlackPixel(x)) { visited[x] = 1; queue[tail++] = x; }
+                            const bot = (h - 1) * w + x;
+                            if (isBlackPixel(bot)) { visited[bot] = 1; queue[tail++] = bot; }
+                        }
+                        for (let y = 0; y < h; y++) {
+                            const left = y * w;
+                            if (isBlackPixel(left) && !visited[left]) { visited[left] = 1; queue[tail++] = left; }
+                            const right = y * w + (w - 1);
+                            if (isBlackPixel(right) && !visited[right]) { visited[right] = 1; queue[tail++] = right; }
+                        }
+
+                        while (head < tail) {
+                            const curr = queue[head++];
+                            data[curr * 4 + 3] = 0;
+                            const cx = curr % w;
+                            const cy = (curr - cx) / w;
+
+                            if (cx > 0 && !visited[curr - 1] && isBlackPixel(curr - 1)) { visited[curr - 1] = 1; queue[tail++] = curr - 1; }
+                            if (cx < w - 1 && !visited[curr + 1] && isBlackPixel(curr + 1)) { visited[curr + 1] = 1; queue[tail++] = curr + 1; }
+                            if (cy > 0 && !visited[curr - w] && isBlackPixel(curr - w)) { visited[curr - w] = 1; queue[tail++] = curr - w; }
+                            if (cy < h - 1 && !visited[curr + w] && isBlackPixel(curr + w)) { visited[curr + w] = 1; queue[tail++] = curr + w; }
+                        }
+
+                        ctx.putImageData(imgData, 0, 0);
+                        onReady(canvas.toDataURL('image/png'));
+                    } catch (err) {
+                        onReady(currentUrl);
+                    }
+                };
+                tempImg.onerror = tryLoad;
+                tempImg.src = currentUrl;
+            }
+            tryLoad();
         }
 
-        // ประมวลผลภาพตัวละครทั้งหมดล่วงหน้า
+        // ประมวลผลภาพตัวละครทั้งหมดล่วงหน้า โดยรองรับไฟล์ .png ทุกตัวพิมพ์เล็ก-ใหญ่
         const bossConfigs = [
             {
                 id: 'lv1',
-                levelText: 'Lv.1 อมยิ้ม',
+                levelText: 'Lv1',
                 badgeBg: '#f8bbd0',
-                src: 'lollipop.jpg',
-                processedSrc: 'lollipop.jpg',
+                candidates: ['lollipop.png', 'Lollipop.png', 'LOLLIPOP.PNG', 'lollipop.jpg'],
+                processedSrc: 'lollipop.png',
                 musicType: 'cute'
             },
             {
                 id: 'lv2',
-                levelText: 'Lv.2 แมวปีศาจ',
+                levelText: 'Lv2',
                 badgeBg: '#e1bee7',
-                src: 'cat.jpg',
-                processedSrc: 'cat.jpg',
+                candidates: ['cat.png', 'Cat.png', 'CAT.PNG', 'Ribby eye cat.png', 'Ribby_eye_cat.png', 'ribby_eye_cat.png', 'cat.jpg'],
+                processedSrc: 'cat.png',
                 musicType: 'playful'
             },
             {
                 id: 'boss',
-                levelText: 'BOSS ดินสอ',
+                levelText: 'Lv 3',
                 badgeBg: '#fff59d',
-                src: 'Boss_pencil.jpg',
-                processedSrc: 'Boss_pencil.jpg',
+                candidates: ['Boss_pencil.png', 'boss_pencil.png', 'Sharpy.png', 'sharpy.png', 'SHARPY.PNG', 'Boss_Pencil.png', 'BOSS_PENCIL.PNG', 'Boss_pencil.jpg'],
+                processedSrc: 'Boss_pencil.png',
                 musicType: 'exciting'
             }
         ];
 
         window.addEventListener('DOMContentLoaded', () => {
-            makeBlackTransparent(imgWizard, 'wizard.jpg');
-            makeBlackTransparent(imgPhoneEnd, 'phone.jpg');
+            // 1. ค้นหาและตั้งค่าภาพพื้นหลัง
+            resolveFirstValidImage(
+                ['BG_Theme.png', 'bg_theme.png', 'Bg_Theme.png', 'BG_THEME.PNG', 'BG-Theme.png', 'bg-theme.png', 'BG_Theme.jfif'],
+                (validBg) => {
+                    document.body.style.backgroundImage = `url('${validBg}')`;
+                }
+            );
 
-            bossConfigs.forEach(cfg => {
-                const helperImg = new Image();
-                makeBlackTransparent(helperImg, cfg.src);
-                const observer = new MutationObserver(() => {
-                    if (helperImg.src.startsWith('data:image/png')) {
-                        cfg.processedSrc = helperImg.src;
-                        observer.disconnect();
+            // 2. ค้นหาและตั้งค่าโลโก้ Baby vs Boss
+            resolveFirstValidImage(
+                [
+                    'Baby_vs_boss.png',
+                    'Baby_vs_Boss.png',
+                    'baby_vs_boss.png',
+                    'BABY_VS_BOSS.PNG',
+                    'Baby vs boss.png',
+                    'Baby vs Boss.png',
+                    'Baby-vs-boss.png',
+                    'Baby-vs-Boss.png',
+                    'logo.png',
+                    'Logo.png',
+                    'Baby_vs_boss.jpg'
+                ],
+                (validLogo) => {
+                    imgLogo.src = validLogo;
+                    imgLogo.style.display = 'block';
+                }
+            );
+
+            // 3. ค้นหาสัญลักษณ์ตกใจ Action
+            resolveFirstValidImage(
+                ['action.png', 'Action.png', 'ACTION.PNG', 'action.jpg'],
+                (validAction) => {
+                    actionIcon.src = validAction;
+                }
+            );
+
+            // 4. ค้นหาภาพเตรียมพร้อม (รองรับทั้งชื่อใหม่ ready_card.png และ Ready.png)
+            loadAndCleanCharacter(
+                ['ready_card.png', 'Ready.png', 'ready.png', 'READY.PNG', 'Ready_card.png', 'Ready.jpg'],
+                (cleanSrc) => {
+                    imgReady.src = cleanSrc;
+                }
+            );
+
+            // 5. ค้นหาภาพหมดเวลา Phone
+            loadAndCleanCharacter(
+                ['phone.png', 'Phone.png', 'PHONE.PNG', 'phone.jpg'],
+                (cleanSrc) => {
+                    imgPhoneEnd.src = cleanSrc;
+                }
+            );
+
+            // 6. ค้นหาภาพบอสทั้ง 3 ตัว และอัปเดตทั้งในกรอบต่อสู้ + พื้นหลังปุ่มเลือก Lv1, Lv2, Lv3
+            bossConfigs.forEach((cfg, idx) => {
+                loadAndCleanCharacter(cfg.candidates, (cleanSrc) => {
+                    cfg.processedSrc = cleanSrc;
+                    const btnBgEl = document.getElementById(`btnBg${idx}`);
+                    if (btnBgEl) {
+                        btnBgEl.src = cleanSrc;
+                        btnBgEl.style.display = 'block';
+                    }
+                    if (idx === selectedBossIndex) {
+                        imgBossAttack.src = cleanSrc;
                     }
                 });
-                observer.observe(helperImg, { attributes: true, attributeFilter: ['src'] });
             });
         });
 
@@ -518,7 +739,6 @@
             } catch (e) {}
         }
 
-        // เสียงร่ายเวทย์ตอนพ่อมดกิ้งก่ากำลังสุ่มรอ
         function playWizardWaitSound() {
             safeAudio(() => {
                 const notes = [392.00, 493.88, 587.33];
@@ -537,7 +757,6 @@
             });
         }
 
-        // เสียงเปิดฉากโจมตี
         function playActionStartSound() {
             safeAudio(() => {
                 const osc = audioCtx.createOscillator();
@@ -554,9 +773,7 @@
             });
         }
 
-        // เพลงประกอบทั้ง 3 รูปแบบตามเลเวลบอส
         const musicGenerators = {
-            // แบบที่ 1: บอสอมยิ้ม (Lv1) - เพลงน่ารัก สดใส
             cute: {
                 tempoMs: 175,
                 playStep: (step, now) => {
@@ -588,7 +805,6 @@
                     });
                 }
             },
-            // แบบที่ 2: แมว (Lv2) - เพลงจังหวะขี้เล่น สนุกสนาน
             playful: {
                 tempoMs: 150,
                 playStep: (step, now) => {
@@ -621,7 +837,6 @@
                     });
                 }
             },
-            // แบบที่ 3: บอสดินสอ (Boss) - เพลงตื่นเต้นเร้าใจ
             exciting: {
                 tempoMs: 115,
                 playStep: (step, now) => {
@@ -673,13 +888,11 @@
             }
         }
 
-        // เสียงหวูดดังยาวเมื่อหมดเวลา (ให้ทุกคนหยุดโจมตี)
         function playLongStopWhistle() {
             safeAudio(() => {
                 const now = audioCtx.currentTime;
-                const duration = 1.8; // เสียงหวูดยาว 1.8 วินาที
+                const duration = 1.8;
 
-                // สร้างเสียงหวูด 2 ความถี่ประสานกันให้กังวานชัดเจน
                 [2450, 2750].forEach(freq => {
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
@@ -709,7 +922,7 @@
             const countdownSec = parseInt(countInput.value, 10) || 5;
             const actualWaitSec = Math.floor(Math.random() * maxWait) + 1;
 
-            /* PHASE 1: ขณะรอโจมตี (ใช้ภาพกิ้งก่าพ่อมด wizard) */
+            /* PHASE 1: ขณะรอโจมตี */
             viewWait.classList.remove('hidden-element');
             viewAttack.classList.add('hidden-element');
             viewEnd.classList.add('hidden-element');
@@ -717,7 +930,7 @@
             levelBadge.classList.add('hidden-element');
             stageFrame.classList.remove('attack-mode');
 
-            statusLabel.innerText = `🧙‍♂️ พ่อมดกำลังร่ายเวทย์... (รอ 1-${maxWait} วิ)`;
+            statusLabel.innerText = '🃏 ทุกคนถือการ์ดเหนือหัวไหล่';
             statusLabel.style.background = '#e0f2fe';
             statusLabel.style.color = '#0369a1';
 
@@ -725,17 +938,17 @@
 
             await new Promise(resolve => setTimeout(resolve, actualWaitSec * 1000));
 
-            /* PHASE 2: ขณะโจมตี (สุ่ม Boss 1 ใน 3 แบบ + สัญลักษณ์ Action + เพลงประจำตัว) */
-            const randomBoss = bossConfigs[Math.floor(Math.random() * bossConfigs.length)];
-            imgBossAttack.src = randomBoss.processedSrc;
+            /* PHASE 2: ขณะโจมตี */
+            const chosenBoss = bossConfigs[selectedBossIndex] || bossConfigs[0];
+            imgBossAttack.src = chosenBoss.processedSrc;
 
             viewWait.classList.add('hidden-element');
             viewAttack.classList.remove('hidden-element');
             actionIcon.classList.remove('hidden-element');
             stageFrame.classList.add('attack-mode');
 
-            levelBadge.innerText = randomBoss.levelText;
-            levelBadge.style.background = randomBoss.badgeBg;
+            levelBadge.innerText = chosenBoss.levelText;
+            levelBadge.style.background = chosenBoss.badgeBg;
             levelBadge.classList.remove('hidden-element');
 
             statusLabel.innerText = '⚡ โจมตีเลย!!';
@@ -743,7 +956,7 @@
             statusLabel.style.color = '#ffffff';
 
             playActionStartSound();
-            startBossBGM(randomBoss.musicType);
+            startBossBGM(chosenBoss.musicType);
 
             let timeLeftMs = countdownSec * 1000;
             countdownTimer.innerText = (timeLeftMs / 1000).toFixed(1);
@@ -761,7 +974,7 @@
                 }, step);
             });
 
-            /* PHASE 3: หมดเวลาโจมตี (ภาพมือถือปีศาจ phone + เสียงหวูดยาว) */
+            /* PHASE 3: หมดเวลาโจมตี */
             stopBGM();
             playLongStopWhistle();
 
@@ -785,6 +998,7 @@
             startBtn.disabled = false;
             waitInput.disabled = false;
             countInput.disabled = false;
+            bossButtons.forEach(b => b.disabled = false);
 
             viewAttack.classList.add('hidden-element');
             viewEnd.classList.add('hidden-element');
@@ -793,7 +1007,7 @@
             stageFrame.classList.remove('attack-mode');
             viewWait.classList.remove('hidden-element');
 
-            statusLabel.innerText = 'พร้อมลุย! กด START';
+            statusLabel.innerText = 'พร้อมลุย! เลือกบอสแล้วกด START';
             statusLabel.style.background = '#f1f5f9';
             statusLabel.style.color = '#0b222d';
         }
@@ -806,6 +1020,7 @@
             startBtn.disabled = true;
             waitInput.disabled = true;
             countInput.disabled = true;
+            bossButtons.forEach(b => b.disabled = true);
 
             runBattleSequence().catch(err => {
                 console.error(err);
