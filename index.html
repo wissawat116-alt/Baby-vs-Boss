@@ -389,8 +389,13 @@
                 <!-- สัญลักษณ์ตกใจ Action (แสดงเฉพาะช่วงโจมตี) -->
                 <img id="actionIcon" src="action.png" alt="Action!" class="action-badge hidden-element">
 
-                <!-- 01. สถานะพร้อมเล่น / รอโจมตี (ใช้รูป Ready ถือการ์ดเหนือหัวไหล่) -->
-                <div id="viewWait" class="w-full h-full flex items-center justify-center">
+                <!-- 00. สถานะหน้าแรก / เก็บการ์ดพร้อมลุย (ใช้รูปกองการ์ด standby.png) -->
+                <div id="viewStandby" class="w-full h-full flex items-center justify-center">
+                    <img id="imgStandby" src="standby.png" alt="Standby" class="char-img anim-wizard">
+                </div>
+
+                <!-- 01. สถานะรอโจมตี (ใช้รูป Ready ถือการ์ดเหนือหัวไหล่) -->
+                <div id="viewWait" class="hidden-element w-full h-full flex items-center justify-center">
                     <img id="imgReady" src="ready_card.png" alt="Ready" class="char-img anim-wizard">
                 </div>
 
@@ -421,10 +426,10 @@
             <!-- แถบข้อความสถานะด้านล่างของจอ -->
             <div class="status-bar">
                 <div id="statusLabel" class="status-pill">
-                    พร้อมลุย! เลือกบอสแล้วกด START
+                    เก็บการ์ดพร้อมลุย เลือก Level แล้วกด start
                 </div>
                 <div id="levelBadge" class="hidden-element status-pill" style="background:#ffe082;">
-                    Lv1
+                    Lv 1
                 </div>
             </div>
         </div>
@@ -433,11 +438,11 @@
         <div class="boss-selector" id="bossSelector">
             <button type="button" class="boss-choice-btn active" data-boss="0">
                 <img id="btnBg0" class="btn-bg-art" src="lollipop.png" alt="">
-                <span class="btn-label">Lv1</span>
+                <span class="btn-label">Lv 1</span>
             </button>
             <button type="button" class="boss-choice-btn" data-boss="1">
                 <img id="btnBg1" class="btn-bg-art" src="cat.png" alt="">
-                <span class="btn-label">Lv2</span>
+                <span class="btn-label">Lv 2</span>
             </button>
             <button type="button" class="boss-choice-btn" data-boss="2">
                 <img id="btnBg2" class="btn-bg-art" src="Boss_pencil.png" alt="">
@@ -505,12 +510,13 @@
         const levelBadge = document.getElementById('levelBadge');
         const actionIcon = document.getElementById('actionIcon');
         const imgLogo = document.getElementById('imgLogo');
-        const fallbackLogo = document.getElementById('fallbackLogo');
 
+        const viewStandby = document.getElementById('viewStandby');
         const viewWait = document.getElementById('viewWait');
         const viewAttack = document.getElementById('viewAttack');
         const viewEnd = document.getElementById('viewEnd');
 
+        const imgStandby = document.getElementById('imgStandby');
         const imgReady = document.getElementById('imgReady');
         const imgBossAttack = document.getElementById('imgBossAttack');
         const imgPhoneEnd = document.getElementById('imgPhoneEnd');
@@ -547,6 +553,7 @@
                         const w = canvas.width;
                         const h = canvas.height;
 
+                        // เช็กว่ามุมภาพเป็นพื้นหลังสีดำทึบหรือไม่ (ถ้าเป็น .png ที่โปร่งใสอยู่แล้ว จะข้ามการลบพิกเซล)
                         const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, ((h * w) - 1) * 4];
                         const hasDarkOpaqueCorner = corners.some(pos => {
                             return data[pos + 3] > 240 && data[pos] < 35 && data[pos + 1] < 35 && data[pos + 2] < 35;
@@ -607,7 +614,7 @@
         const bossConfigs = [
             {
                 id: 'lv1',
-                levelText: 'Lv1',
+                levelText: 'Lv 1',
                 badgeBg: '#f8bbd0',
                 candidates: ['lollipop.png', 'Lollipop.png', 'LOLLIPOP.PNG', 'lollipop.jpg'],
                 processedSrc: 'lollipop.png',
@@ -615,7 +622,7 @@
             },
             {
                 id: 'lv2',
-                levelText: 'Lv2',
+                levelText: 'Lv 2',
                 badgeBg: '#e1bee7',
                 candidates: ['cat.png', 'Cat.png', 'CAT.PNG', 'Ribby eye cat.png', 'Ribby_eye_cat.png', 'ribby_eye_cat.png', 'cat.jpg'],
                 processedSrc: 'cat.png',
@@ -632,7 +639,7 @@
         ];
 
         window.addEventListener('DOMContentLoaded', () => {
-            // 1. ค้นหาและตั้งค่าภาพพื้นหลัง
+            // 1. ค้นหาและตั้งค่าภาพพื้นหลัง (BG_Theme.png / .jfif)
             resolveFirstValidImage(
                 ['BG_Theme.png', 'bg_theme.png', 'Bg_Theme.png', 'BG_THEME.PNG', 'BG-Theme.png', 'bg-theme.png', 'BG_Theme.jfif'],
                 (validBg) => {
@@ -642,22 +649,9 @@
 
             // 2. ค้นหาและตั้งค่าโลโก้ Baby vs Boss
             resolveFirstValidImage(
-                [
-                    'Baby_vs_boss.png',
-                    'Baby_vs_Boss.png',
-                    'baby_vs_boss.png',
-                    'BABY_VS_BOSS.PNG',
-                    'Baby vs boss.png',
-                    'Baby vs Boss.png',
-                    'Baby-vs-boss.png',
-                    'Baby-vs-Boss.png',
-                    'logo.png',
-                    'Logo.png',
-                    'Baby_vs_boss.jpg'
-                ],
+                ['Baby_vs_boss.png', 'Baby_vs_Boss.png', 'baby_vs_boss.png', 'BABY_VS_BOSS.PNG', 'Baby-vs-boss.png', 'Baby vs boss.png', 'Baby_vs_boss.jpg'],
                 (validLogo) => {
                     imgLogo.src = validLogo;
-                    imgLogo.style.display = 'block';
                 }
             );
 
@@ -666,6 +660,14 @@
                 ['action.png', 'Action.png', 'ACTION.PNG', 'action.jpg'],
                 (validAction) => {
                     actionIcon.src = validAction;
+                }
+            );
+
+            // 3.5 ค้นหาภาพกองการ์ดหน้าเริ่มต้น Standby
+            resolveFirstValidImage(
+                ['standby.png', 'Standby.png', 'STANDBY.PNG', 'standby_2.png', 'standby.jpg'],
+                (validStandby) => {
+                    imgStandby.src = validStandby;
                 }
             );
 
@@ -923,6 +925,7 @@
             const actualWaitSec = Math.floor(Math.random() * maxWait) + 1;
 
             /* PHASE 1: ขณะรอโจมตี */
+            viewStandby.classList.add('hidden-element');
             viewWait.classList.remove('hidden-element');
             viewAttack.classList.add('hidden-element');
             viewEnd.classList.add('hidden-element');
@@ -1000,14 +1003,15 @@
             countInput.disabled = false;
             bossButtons.forEach(b => b.disabled = false);
 
+            viewWait.classList.add('hidden-element');
             viewAttack.classList.add('hidden-element');
             viewEnd.classList.add('hidden-element');
             actionIcon.classList.add('hidden-element');
             levelBadge.classList.add('hidden-element');
             stageFrame.classList.remove('attack-mode');
-            viewWait.classList.remove('hidden-element');
+            viewStandby.classList.remove('hidden-element');
 
-            statusLabel.innerText = 'พร้อมลุย! เลือกบอสแล้วกด START';
+            statusLabel.innerText = 'เก็บการ์ดพร้อมลุย เลือก Level แล้วกด start';
             statusLabel.style.background = '#f1f5f9';
             statusLabel.style.color = '#0b222d';
         }
