@@ -491,7 +491,8 @@
     </div>
 
     <script>
-        // Helper สำหรับลองโหลดชื่อไฟล์ภาพที่เป็นไปได้ทั้งหมด (.png ตัวพิมพ์เล็ก/ใหญ่)
+        // Helper สำหรับลองโหลดชื่อไฟล์ภาพที่เป็นไปได้ทั้งหมด (.png ตัวพิมพ์เล็ก/ใหญ่) พร้อมกัน Cache รูปเก่า
+        const cacheBuster = `?v=${Date.now()}`;
         function resolveFirstValidImage(candidates, onSuccess, onFail) {
             let idx = 0;
             function next() {
@@ -499,11 +500,12 @@
                     if (typeof onFail === 'function') onFail();
                     return;
                 }
-                const url = candidates[idx++];
+                const rawUrl = candidates[idx++];
+                const urlWithVer = `${rawUrl}${cacheBuster}`;
                 const tester = new Image();
-                tester.onload = () => onSuccess(url);
+                tester.onload = () => onSuccess(urlWithVer);
                 tester.onerror = () => next();
-                tester.src = url;
+                tester.src = urlWithVer;
             }
             next();
         }
@@ -552,7 +554,7 @@
             let attempt = 0;
             function tryLoad() {
                 if (attempt >= baseNames.length) return;
-                const currentUrl = baseNames[attempt++];
+                const currentUrl = `${baseNames[attempt++]}${cacheBuster}`;
                 const tempImg = new Image();
                 tempImg.onload = function() {
                     try {
