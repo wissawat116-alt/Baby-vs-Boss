@@ -97,6 +97,19 @@
             pointer-events: none;
         }
 
+        /* ขยายภาพกองการ์ดหน้าเริ่มต้นให้เกือบเต็มกรอบสีขาว */
+        .standby-img-large {
+            position: absolute;
+            width: 96%;
+            height: 96%;
+            max-width: none;
+            max-height: none;
+            object-fit: contain;
+            z-index: 5;
+            user-select: none;
+            pointer-events: none;
+        }
+
         /* สัญลักษณ์ตกใจ Action */
         .action-badge {
             position: absolute;
@@ -261,7 +274,8 @@
             align-items: center;
             justify-content: center;
             gap: 6px;
-            z-index: 20;
+            position: relative;
+            z-index: 40;
         }
 
         .status-pill {
@@ -391,7 +405,7 @@
 
                 <!-- 00. สถานะหน้าแรก / เก็บการ์ดพร้อมลุย (ใช้รูปกองการ์ด standby.png) -->
                 <div id="viewStandby" class="w-full h-full flex items-center justify-center">
-                    <img id="imgStandby" src="standby.png" alt="Standby" class="char-img anim-wizard">
+                    <img id="imgStandby" src="standby.png" alt="Standby" class="standby-img-large anim-wizard">
                 </div>
 
                 <!-- 01. สถานะรอโจมตี (ใช้รูป Ready ถือการ์ดเหนือหัวไหล่) -->
